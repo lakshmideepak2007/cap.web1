@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#11152b" />
+  <title>SmartTranslate AI — Language Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="SmartTranslate home">
+      <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h14M12 5v3.5c0 7-3.5 11-7 13M8 14c2 3 4.5 5 8 6M18 25l5-13 5 13M20 20h6" /></svg></span>
+      <span>smart<span class="brand-accent">translate</span><small>AI LANGUAGE STUDIO</small></span>
+    </a>
+    <nav class="nav-links"><a class="active" href="#translator">Translator</a><a href="#history">History</a><a href="#about">About</a></nav>
+    <div class="top-actions"><span id="authArea"><button class="auth-button" id="openAuthBtn">Login / Sign up</button></span><span class="status-dot"></span><span class="api-status">Translation API ready</span><button class="icon-btn theme-btn" id="themeToggle" title="Toggle appearance" aria-label="Toggle appearance">◐</button></div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow"><span class="sparkle">✦</span> YOUR WORDS, WITHOUT BORDERS</div>
+      <h1>Every language.<br><span>One conversation.</span></h1>
+      <p class="hero-copy">Translate naturally, speak freely, and connect with the world.</p>
+      <div class="hero-stats"><div><strong>100+</strong><span>Language pairs*</span></div><i></i><div><strong>Instant</strong><span>Text translation</span></div><i></i><div><strong>Free</strong><span>To get started</span></div></div>
+    </section>
+
+    <section class="translator-card" id="translator">
+      <div class="card-heading"><div><span class="section-kicker">TRANSLATION WORKSPACE</span><h2>Translate anything</h2></div><span class="secure-pill"><span>●</span> Ready to translate</span></div>
+      <div class="language-bar">
+        <label class="language-select"><span>FROM</span><select id="sourceLang" aria-label="Source language">
+          <option value="en" selected>English</option><option value="te">Telugu</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="bn">Bengali</option><option value="mr">Marathi</option><option value="ur">Urdu</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese (Simplified)</option><option value="ar">Arabic</option><option value="tr">Turkish</option><option value="id">Indonesian</option><option value="nl">Dutch</option><option value="th">Thai</option><option value="vi">Vietnamese</option><option value="pl">Polish</option><option value="uk">Ukrainian</option><option value="el">Greek</option><option value="he">Hebrew</option><option value="sv">Swedish</option><option value="fi">Finnish</option><option value="cs">Czech</option><option value="ro">Romanian</option>
+        </select></label>
+        <button class="swap-btn" id="swapBtn" title="Swap languages" aria-label="Swap languages"><svg viewBox="0 0 24 24"><path d="M4 7h14m-4-4 4 4-4 4M20 17H6m4-4-4 4 4 4"/></svg></button>
+        <label class="language-select"><span>TO</span><select id="targetLang" aria-label="Target language">
+          <option value="te" selected>Telugu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="bn">Bengali</option><option value="mr">Marathi</option><option value="ur">Urdu</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese (Simplified)</option><option value="ar">Arabic</option><option value="tr">Turkish</option><option value="id">Indonesian</option><option value="nl">Dutch</option><option value="th">Thai</option><option value="vi">Vietnamese</option><option value="pl">Polish</option><option value="uk">Ukrainian</option><option value="el">Greek</option><option value="he">Hebrew</option><option value="sv">Swedish</option><option value="fi">Finnish</option><option value="cs">Czech</option><option value="ro">Romanian</option>
+        </select></label>
+      </div>
+
+      <div class="translation-panels">
+        <div class="text-panel input-panel">
+          <div class="panel-top"><span class="panel-label">YOUR TEXT</span><span class="live-label"><span></span> INPUT</span></div>
+          <textarea id="sourceText" maxlength="5000" placeholder="Type or paste something you want to translate..."></textarea>
+          <div class="panel-bottom"><span id="charCount">0 / 5,000</span><div class="tools"><button class="tool-btn" id="voiceBtn" title="Speak your text"><span class="tool-icon">🎙</span> Voice input</button><button class="tool-btn" id="clearBtn" title="Clear text"><span class="tool-icon">⌫</span> Clear</button></div></div>
+        </div>
+        <div class="text-panel output-panel">
+          <div class="panel-top"><span class="panel-label">TRANSLATION</span><span class="live-label translated-label"><span></span> OUTPUT</span></div>
+          <div id="translatedText" class="translated-text placeholder">Your translation will appear here...</div>
+          <div class="panel-bottom"><span id="translationMeta">Powered by MyMemory API</span><div class="tools"><button class="tool-btn" id="speakBtn" title="Listen to translation" disabled><span class="tool-icon">🔊</span> Listen</button><button class="tool-btn" id="copyBtn" title="Copy translation" disabled><span class="tool-icon">▢</span> Copy</button></div></div>
+        </div>
+      </div>
+      <div class="translate-row"><p id="message" role="status">Tip: Short, clear sentences usually give better results.</p><button id="translateBtn" class="translate-btn"><span class="btn-sparkle">✦</span> Translate now <span class="btn-arrow">→</span></button></div>
+      <p class="api-note">*Available language pairs depend on the translation provider. Internet access is required.</p>
+    </section>
+
+    <section class="history-section" id="history">
+      <div class="section-heading"><div><span class="section-kicker">YOUR RECENT ACTIVITY</span><h2>Translation history</h2></div><button id="clearHistoryBtn" class="clear-history">Clear history <span>↗</span></button></div>
+      <div id="historyList" class="history-list"><div class="empty-history"><span class="empty-icon">◷</span><strong>No translations yet</strong><span>Your recent translations will show up here.</span></div></div>
+    </section>
+
+    <section class="features" id="about">
+      <div class="feature"><span class="feature-icon">✦</span><strong>Simple & smart</strong><p>A clean workspace that keeps your words front and center.</p></div>
+      <div class="feature"><span class="feature-icon">◖</span><strong>Speak naturally</strong><p>Use your microphone and listen to translated text.</p></div>
+      <div class="feature"><span class="feature-icon">↻</span><strong>Pick up anytime</strong><p>Log in and your translations are saved to your account.</p></div>
+    </section>
+    <footer><a class="footer-brand" href="#">smart<span>translate</span></a><span>Made for a world that speaks many languages.</span><span>Translation service: MyMemory</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-box">
+      <button class="auth-close" id="closeAuth" aria-label="Close" type="button">×</button>
+      <span class="section-kicker">YOUR SMARTTRANSLATE ACCOUNT</span>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Log in</button>
+        <button type="button" class="auth-tab" id="tabSignup" role="tab" aria-selected="false">Sign up</button>
+      </div>
+      <h2 id="authTitle">Welcome back</h2>
+      <p id="authIntro">Log in to save your translation history to your account.</p>
+      <form id="authForm" novalidate>
+        <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Password
+          <span class="pw-wrap"><input id="authPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters"><button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button></span>
+        </label>
+        <label id="confirmWrap" hidden>Confirm password<input id="authConfirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Re-enter password"></label>
+        <button class="auth-submit" id="authSubmit" type="submit">Log in</button>
+        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+  <script src="script.js?v=2"></script>
+</body>
+</html>

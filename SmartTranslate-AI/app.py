@@ -1,5 +1,5 @@
 
-"""SmartTranslate AI - Flask backend (login, SQLite storage, translation proxy)."""
+"""SmartTranslate AI - Flask backend."""
 
 import html
 import os
@@ -11,6 +11,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from functools import wraps
@@ -24,6 +25,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # =========================================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DB_PATH = os.environ.get(
     "DB_PATH",
     os.path.join(BASE_DIR, "smarttranslate.db")
@@ -47,7 +49,6 @@ LANGS = {
 }
 
 LANGS["zh"] = "zh-CN"
-
 NO_SPACE_LANGS = {"ja", "zh", "th"}
 
 
@@ -56,8 +57,6 @@ NO_SPACE_LANGS = {"ja", "zh", "th"}
 # =========================================================
 
 def _load_secret_key():
-    """Load a persistent secret key or generate one."""
-
     key = os.environ.get("SECRET_KEY")
 
     if key:
@@ -66,8 +65,8 @@ def _load_secret_key():
     path = os.path.join(BASE_DIR, ".secret_key")
 
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            saved = f.read().strip()
+        with open(path, "r", encoding="utf-8") as file:
+            saved = file.read().strip()
 
             if saved:
                 return saved
@@ -78,8 +77,8 @@ def _load_secret_key():
     key = secrets.token_hex(32)
 
     try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(key)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(key)
 
     except OSError:
         pass
@@ -92,13 +91,12 @@ def _load_secret_key():
 # =========================================================
 
 app = Flask(__name__, static_folder=None)
-
 app.secret_key = _load_secret_key()
 
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY") == "1",
+    SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY", "1") == "1",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 14,
     MAX_CONTENT_LENGTH=64 * 1024,
 )
@@ -110,8 +108,6 @@ app.config.update(
 
 @contextmanager
 def db():
-    """Open a database connection and close it safely."""
-
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -129,10 +125,7 @@ def db():
 
 
 def init_db():
-    """Create database tables if they do not exist."""
-
     with db() as con:
-
         con.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -169,11 +162,8 @@ init_db()
 # =========================================================
 
 def login_required(fn):
-    """Require a logged-in user for protected endpoints."""
-
     @wraps(fn)
     def wrapper(*args, **kwargs):
-
         if not session.get("user_id"):
             return jsonify({
                 "error": "Please log in first."
@@ -188,14 +178,13 @@ _attempts = {}
 
 
 def too_many_attempts(email):
-    """Limit repeated login attempts."""
-
     key = (request.remote_addr, email)
     now = time.time()
 
     recent = [
-        t for t in _attempts.get(key, [])
-        if now - t < 300
+        timestamp
+        for timestamp in _attempts.get(key, [])
+        if now - timestamp < 300
     ]
 
     _attempts[key] = recent
@@ -205,7 +194,6 @@ def too_many_attempts(email):
 
 def record_attempt(email):
     key = (request.remote_addr, email)
-
     _attempts.setdefault(key, []).append(time.time())
 
 
@@ -222,16 +210,13 @@ def read_credentials():
 
 
 @app.after_request
-def no_cache(resp):
-    """Prevent the browser from caching old frontend files."""
-
-    resp.headers["Cache-Control"] = "no-store"
-
-    return resp
+def no_cache(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # =========================================================
-# FRONTEND FILES
+# FRONTEND
 # =========================================================
 
 @app.get("/")
@@ -241,11 +226,8 @@ def home():
 
 @app.get("/<path:path>")
 def assets(path):
-
     if path not in STATIC_FILES:
-        return jsonify({
-            "error": "Not found."
-        }), 404
+        return jsonify({"error": "Not found."}), 404
 
     return send_from_directory(BASE_DIR, path)
 
@@ -256,7 +238,6 @@ def assets(path):
 
 @app.post("/api/register")
 def register():
-
     email, password = read_credentials()
 
     if len(email) > 254 or not EMAIL_RE.match(email):
@@ -275,24 +256,18 @@ def register():
         }), 400
 
     try:
-
         with db() as con:
-
             cur = con.execute(
                 """
                 INSERT INTO users(email, password_hash)
-                VALUES(?, ?)
+                VALUES (?, ?)
                 """,
-                (
-                    email,
-                    generate_password_hash(password)
-                )
+                (email, generate_password_hash(password))
             )
 
             user_id = cur.lastrowid
 
     except sqlite3.IntegrityError:
-
         return jsonify({
             "error": (
                 "An account with this email already exists. "
@@ -302,7 +277,6 @@ def register():
 
     session.clear()
     session.permanent = True
-
     session["user_id"] = user_id
     session["email"] = email
 
@@ -318,7 +292,6 @@ def register():
 
 @app.post("/api/login")
 def login():
-
     email, password = read_credentials()
 
     if too_many_attempts(email):
@@ -330,7 +303,6 @@ def login():
         }), 429
 
     with db() as con:
-
         user = con.execute(
             "SELECT * FROM users WHERE email = ?",
             (email,)
@@ -339,7 +311,6 @@ def login():
     if not user or not check_password_hash(
         user["password_hash"], password
     ):
-
         record_attempt(email)
 
         return jsonify({
@@ -350,7 +321,6 @@ def login():
 
     session.clear()
     session.permanent = True
-
     session["user_id"] = user["id"]
     session["email"] = user["email"]
 
@@ -361,30 +331,20 @@ def login():
 
 
 # =========================================================
-# LOGOUT
+# LOGOUT AND CURRENT USER
 # =========================================================
 
 @app.post("/api/logout")
 def logout():
-
     session.clear()
 
-    return jsonify({
-        "message": "Logged out."
-    })
+    return jsonify({"message": "Logged out."})
 
-
-# =========================================================
-# CURRENT USER
-# =========================================================
 
 @app.get("/api/me")
 def me():
-
     if not session.get("user_id"):
-        return jsonify({
-            "logged_in": False
-        })
+        return jsonify({"logged_in": False})
 
     return jsonify({
         "logged_in": True,
@@ -399,9 +359,7 @@ def me():
 @app.get("/api/history")
 @login_required
 def history():
-
     with db() as con:
-
         rows = con.execute(
             """
             SELECT
@@ -425,25 +383,19 @@ def history():
 @app.delete("/api/history")
 @login_required
 def clear_history():
-
     with db() as con:
-
         con.execute(
             "DELETE FROM translations WHERE user_id = ?",
             (session["user_id"],)
         )
 
-    return jsonify({
-        "message": "History cleared."
-    })
+    return jsonify({"message": "History cleared."})
 
 
 @app.delete("/api/history/<int:item_id>")
 @login_required
 def delete_history_item(item_id):
-
     with db() as con:
-
         cur = con.execute(
             """
             DELETE FROM translations
@@ -453,51 +405,37 @@ def delete_history_item(item_id):
         )
 
     if cur.rowcount == 0:
-        return jsonify({
-            "error": "Item not found."
-        }), 404
+        return jsonify({"error": "Item not found."}), 404
 
-    return jsonify({
-        "message": "Deleted."
-    })
+    return jsonify({"message": "Deleted."})
 
 
 # =========================================================
-# TRANSLATION HELPERS
+# TEXT CHUNKING
 # =========================================================
 
 def split_into_chunks(text, max_bytes=CHUNK_BYTES):
-    """
-    Split text into chunks within the byte limit.
-    Preserve line breaks.
-    """
-
     def hard_split(piece):
+        output = []
+        current = ""
 
-        out = []
-        cur = ""
+        for character in piece:
+            if len((current + character).encode("utf-8")) > max_bytes:
+                if current:
+                    output.append(current)
 
-        for ch in piece:
-
-            if len((cur + ch).encode("utf-8")) > max_bytes:
-
-                if cur:
-                    out.append(cur)
-
-                cur = ch
-
+                current = character
             else:
-                cur += ch
+                current += character
 
-        if cur:
-            out.append(cur)
+        if current:
+            output.append(current)
 
-        return out
+        return output
 
     lines = []
 
     for line in text.split("\n"):
-
         if not line.strip():
             lines.append([])
             continue
@@ -508,37 +446,32 @@ def split_into_chunks(text, max_bytes=CHUNK_BYTES):
         )
 
         chunks = []
-        cur = ""
+        current = ""
 
         for sentence in sentences:
-
             if len(sentence.encode("utf-8")) > max_bytes:
-
-                if cur:
-                    chunks.append(cur)
-                    cur = ""
+                if current:
+                    chunks.append(current)
+                    current = ""
 
                 chunks.extend(hard_split(sentence))
                 continue
 
             candidate = (
-                f"{cur} {sentence}".strip()
-                if cur else sentence
+                f"{current} {sentence}".strip()
+                if current else sentence
             )
 
             if len(candidate.encode("utf-8")) <= max_bytes:
-
-                cur = candidate
-
+                current = candidate
             else:
+                if current:
+                    chunks.append(current)
 
-                if cur:
-                    chunks.append(cur)
+                current = sentence
 
-                cur = sentence
-
-        if cur:
-            chunks.append(cur)
+        if current:
+            chunks.append(current)
 
         lines.append(chunks)
 
@@ -549,9 +482,11 @@ class TranslationError(Exception):
     pass
 
 
-def mymemory_translate(chunk, src, dst):
-    """Translate one chunk using the MyMemory API."""
+# =========================================================
+# MYMEMORY TRANSLATION SERVICE
+# =========================================================
 
+def mymemory_translate(chunk, src, dst):
     params = {
         "q": chunk,
         "langpair": f"{LANGS[src]}|{LANGS[dst]}"
@@ -563,39 +498,28 @@ def mymemory_translate(chunk, src, dst):
     url = f"{MYMEMORY_URL}?{urllib.parse.urlencode(params)}"
 
     try:
-
         req = urllib.request.Request(
             url,
-            headers={
-                "User-Agent": "SmartTranslateAI/1.0"
-            }
+            headers={"User-Agent": "SmartTranslateAI/1.0"}
         )
 
-        with urllib.request.urlopen(req, timeout=15) as resp:
-
+        with urllib.request.urlopen(req, timeout=15) as response:
             data = json.loads(
-                resp.read().decode("utf-8")
+                response.read().decode("utf-8")
             )
 
-    except urllib.error.HTTPError as e:
-
+    except urllib.error.HTTPError as error:
         raise TranslationError(
-            f"Translation service returned HTTP {e.code}."
+            f"Translation service returned HTTP {error.code}."
         )
 
-    except (
-        urllib.error.URLError,
-        TimeoutError,
-        OSError
-    ):
-
+    except (urllib.error.URLError, TimeoutError, OSError):
         raise TranslationError(
             "Could not reach the translation service. "
             "Check your internet connection."
         )
 
     except (ValueError, UnicodeDecodeError):
-
         raise TranslationError(
             "Translation service sent an unreadable response."
         )
@@ -608,14 +532,12 @@ def mymemory_translate(chunk, src, dst):
     )
 
     if status == "429" or "MYMEMORY WARNING" in result.upper():
-
         raise TranslationError(
             "Daily free translation limit reached. "
             "Try again later or set MYMEMORY_EMAIL."
         )
 
     if status != "200" or not result:
-
         raise TranslationError(
             str(
                 data.get("responseDetails")
@@ -626,52 +548,45 @@ def mymemory_translate(chunk, src, dst):
     return html.unescape(result)
 
 
-# Tests can replace this function to avoid network requests.
 translate_chunk = mymemory_translate
 
 
 def translate_text(text, src, dst):
-    """Translate text while preserving line breaks."""
-
     lines = split_into_chunks(text)
 
-    flat = [
+    chunks = [
         chunk
         for line in lines
         for chunk in line
     ]
 
-    if len(flat) > MAX_CHUNKS:
+    if len(chunks) > MAX_CHUNKS:
         raise TranslationError(
             "Text is too long to translate in one go. "
             "Please split it."
         )
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-
         results = list(
             pool.map(
-                lambda chunk: translate_chunk(
-                    chunk, src, dst
-                ),
-                flat
+                lambda chunk: translate_chunk(chunk, src, dst),
+                chunks
             )
         )
 
     joiner = "" if dst in NO_SPACE_LANGS else " "
 
     output = []
-    i = 0
+    index = 0
 
     for line in lines:
-
-        n = len(line)
+        count = len(line)
 
         output.append(
-            joiner.join(results[i:i + n])
+            joiner.join(results[index:index + count])
         )
 
-        i += n
+        index += count
 
     return "\n".join(output)
 
@@ -682,7 +597,6 @@ def translate_text(text, src, dst):
 
 @app.post("/api/translate")
 def translate_api():
-
     data = request.get_json(silent=True) or {}
 
     text = str(
@@ -715,21 +629,15 @@ def translate_api():
         }), 400
 
     try:
-
         translated = translate_text(text, src, dst)
 
-    except TranslationError as e:
-
-        return jsonify({
-            "error": str(e)
-        }), 502
+    except TranslationError as error:
+        return jsonify({"error": str(error)}), 502
 
     saved = False
 
     if session.get("user_id"):
-
         with db() as con:
-
             con.execute(
                 """
                 INSERT INTO translations(
@@ -739,7 +647,7 @@ def translate_api():
                     source_lang,
                     target_lang
                 )
-                VALUES(?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     session["user_id"],
@@ -764,9 +672,7 @@ def translate_api():
 
 @app.get("/api/health")
 def health():
-
     with db() as con:
-
         users = con.execute(
             "SELECT COUNT(*) FROM users"
         ).fetchone()[0]
@@ -778,16 +684,6 @@ def health():
     })
 
 
-# =========================================================
-# APPLICATION START
-# FIX: DISABLE DEBUG RELOADER
-# =========================================================
-
-if __name__ == "__main__":
-
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", "8501")),
-        debug=False,
-        use_reloader=False
-    )
+# IMPORTANT:
+# Do not call app.run() here.
+# A production WSGI server will start the Flask application.
